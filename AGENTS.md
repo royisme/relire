@@ -19,7 +19,7 @@ Read `README.md` for what the app does, `PRODUCT.md` for who it is for and what 
 - Never commit API keys; backups never contain them.
 - Never invent data (fake stats, scores, AI answers); failures show the real error.
 - AI calls go through `src/services/ai`; prompt wording lives in template files, never in TypeScript.
-- Nothing has shipped. Until a release is documented in `CHANGELOG.md`, no data shape, route, key or behaviour is "existing": no backward-compatibility shims, legacy fallbacks or migrations for unreleased states. Change the shape and the code together.
+- Release 0.1.0 is documented in `CHANGELOG.md`, so what it shipped (data shapes, routes, keys, behaviour) is "existing": change it only with a migration or a documented break. Unreleased changes (the Unreleased section) need no shims, legacy fallbacks or migrations: change the shape and the code together.
 - Solve from first principles with the smallest design. No defensive code for cases that cannot happen, no abstraction until a second real caller exists, no speculative options or config.
 - Use a shadcn/ui (Base UI) component first via `bunx shadcn@latest add <name>`; write a custom component only when none exists, and compose data tables from `ui/table` and `@tanstack/react-table`.
 - Controls never move the page: transient states show on the control itself or in an overlay.
