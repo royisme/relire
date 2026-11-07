@@ -87,6 +87,8 @@ export default defineConfig(({ command }) => {
         },
       }),
     ],
+    // Agent run folders and local scratch data hold built pages; changes there must not reload the app.
+    server: { watch: { ignored: ['**/.pi-runs/**', '**/.local/**', '**/dist/**'] } },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, './src'),
