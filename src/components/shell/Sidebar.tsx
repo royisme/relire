@@ -1,12 +1,11 @@
 /**
  * The sidebar from `md` up: a 56px icon rail, or from `lg` an expanded 240px column that can be
- * collapsed to the rail. It sits in the page flow beside the content, so it never covers text.
+ * collapsed to the rail by a button floating on its right edge. It sits in the page flow beside the content, so it never covers text.
  * The tree itself is NavTree; whether it is expanded is hooks/useSidebar.
  */
 import { useTranslation } from 'react-i18next';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Route } from '../../utils/routes';
-import { NavItem } from './NavItem';
 import { NavTree } from './NavTree';
 
 interface SidebarProps {
@@ -21,18 +20,28 @@ export function Sidebar({ route, dueCount, expanded, onToggle }: SidebarProps) {
   const { t } = useTranslation();
   const label = expanded ? t('nav.collapse') : t('nav.expand');
   return (
-    <aside
-      data-sidebar={expanded ? 'expanded' : 'rail'}
-      className={`sticky top-14 z-20 flex h-[calc(100dvh-3.5rem)] shrink-0 flex-col overflow-y-auto border-r border-ink-200 bg-ink-100 ${
-        expanded ? 'w-60' : 'w-14'
-      }`}
-    >
-      <NavTree route={route} dueCount={dueCount} rail={!expanded} />
+    <div className={`sticky top-14 z-20 h-[calc(100dvh-3.5rem)] shrink-0 ${expanded ? 'w-60' : 'w-14'}`}>
+      <aside
+        data-sidebar={expanded ? 'expanded' : 'rail'}
+        className="flex h-full flex-col overflow-y-auto border-r border-ink-200 bg-ink-100"
+      >
+        <NavTree route={route} dueCount={dueCount} rail={!expanded} />
+      </aside>
       {onToggle && (
-        <div className="space-y-0.5 border-t border-ink-200 px-2 py-3">
-          <NavItem rail={!expanded} icon={expanded ? PanelLeftClose : PanelLeftOpen} label={label} onClick={onToggle} />
-        </div>
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          onClick={onToggle}
+          className={[
+            'absolute -right-3 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full',
+            'border border-ink-200 bg-ink-50 text-ink-600 hover:text-ink-900',
+            'focus-visible:outline-2 focus-visible:outline-offset-2',
+          ].join(' ')}
+        >
+          {expanded ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+        </button>
       )}
-    </aside>
+    </div>
   );
 }
