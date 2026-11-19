@@ -95,9 +95,8 @@ test('imported context with a source title and tags shows the tags and answer, n
   const back = 'TEST imported answer';
   const tags = ['TEST tag one', 'TEST tag two'];
   const html = render(<VocabularyAnswer word={joined([imported(back, tags, title, 'TEST note 1')])} />);
-  const header = html.match(/<div class="space-y-1 text-xs text-ink-600">([\s\S]*?)<\/div>/)?.[1] ?? '';
   expect(html).toContain(back);
-  expect(header).toContain(tags.join(' \u00b7 '));
+  expect(html).toContain(tags.join(' \u00b7 '));
   expect(html).not.toContain(title);
   expect(html).not.toContain(IMPORTED_NOTE);
   expect(html).not.toContain(SAVED_CONTEXT);

@@ -524,6 +524,7 @@
     "bookmarked": "已收藏",
     "unintroduced": "尚未学习",
     "review": "复习中",
+    "plural": "复数：{{form}}",
     "savedContext": "个人语境",
     "savedLanguage": "解释保存时的语言：{{language}}",
     "language": {

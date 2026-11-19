@@ -6,7 +6,6 @@
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
 import type { VocabularyJoined } from '../../services/vocabulary/queue';
 import { getAiAccess } from '../../services/ai/access';
 import { generateWordExamples } from '../../services/api';
@@ -14,6 +13,7 @@ import { saveGeneratedVocabularyExamples } from '../../storage/vocabulary';
 import { aiErrorText } from '../../utils/aiErrorText';
 import type { VocabularyBookSource, VocabularyGenerated } from '../../types/vocabulary';
 import { Button } from '../ui/button';
+import { ExampleSentence } from './ExampleSentence';
 
 export function VocabularyExamples({ word, source }: { word: VocabularyJoined; source?: VocabularyBookSource }) {
   const { t, i18n } = useTranslation();
@@ -65,32 +65,29 @@ export function VocabularyExamples({ word, source }: { word: VocabularyJoined; s
   };
   if (saved)
     return (
-      <section className="space-y-4 border-t border-ink-200 pt-6">
-        <p className="text-xs text-ink-600">{t('gradedReader.ai.answer')}</p>
+      <section className="space-y-4">
         {saved.examples.map((example, index) => (
-          <div key={index} className="space-y-1">
-            <p lang="fr" className="font-serif text-lg">
-              {example.fr}
-            </p>
-            <p className="text-ink-600">{language === 'en' ? example.en : example.zh}</p>
-          </div>
+          <ExampleSentence
+            key={index}
+            word={word.word}
+            fr={example.fr}
+            translation={language === 'en' ? example.en : example.zh}
+          />
         ))}
         {saved.usage && <p className="text-ink-600">{saved.usage}</p>}
+        <p className="text-xs text-ink-500">{t('gradedReader.ai.answer')}</p>
       </section>
     );
   if (!word.row || hasExample || !gloss || !getAiAccess().isConfigured('text')) return null;
   return (
-    <div className="space-y-2 border-t border-ink-200 pt-4">
+    <div className="space-y-2">
       <Button
         variant="ghost"
-        className="min-h-10 whitespace-normal"
+        className="min-h-10 whitespace-normal px-0"
         disabled={busy}
         aria-busy={busy}
         onClick={() => void generate()}
       >
-        <span className="inline-flex h-4 w-4 items-center justify-center" aria-hidden="true">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        </span>
         {t(busy ? 'vocab.generatingExamples' : 'vocab.generateExamples')}
       </Button>
       {message && (

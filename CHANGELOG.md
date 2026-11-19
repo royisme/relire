@@ -36,6 +36,10 @@ What changed in Relire and why, newest first. Format follows [Keep a Changelog](
 
 ### Fixed
 
+- The word card's back now has a clear hierarchy: the part of speech on its own small line, the meaning large and bold, examples with the word in semibold, and quiet source notes last. A meaning saved from two decks or lookups shows once instead of repeating, and "n.f." no longer sits inside the meaning.
+- The word card's back shows an adjective's masculine, feminine and plural forms from the bundled dictionary (for example beau · belle · beaux · belles), and a noun's plural only when it is not simply "-s" (cheval, Plural: chevaux). Words the dictionary does not hold show nothing.
+- The "Generate examples" button on a word card lines up with the text above it instead of sitting indented, and shows its pending state through the label alone.
+- A word card's back no longer spills out of the card over the rating buttons when the answer is long, for example after generating examples: the card grows with its content.
 - Importing an Anki `.apkg` now picks the note type's last field as the answer by default, so a deck laid out as word, part of speech, meaning no longer takes the part of speech as the answer and rejects the notes where it is blank.
 - Importing an Anki deck no longer rejects notes whose internal id happens to contain text like `&C7;` or `<zDZ>`; the id is now kept exactly as the deck has it.
 - The sentence workshop’s round prompt now teaches the city and country prepositions with their exceptions (au Havre, à Cuba, à La Havane), and the grading example in Settings → Prompts builds “Je veux louer un petit appartement au centre-ville.”, so its meaning — wanting to rent a small apartment — matches the French sentence.

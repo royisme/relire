@@ -524,6 +524,7 @@
     "bookmarked": "Bookmarked",
     "unintroduced": "Not started",
     "review": "Review",
+    "plural": "Plural: {{form}}",
     "savedContext": "Personal context",
     "savedLanguage": "Saved explanation language: {{language}}",
     "language": {

@@ -335,7 +335,7 @@ for (const language of ['en', 'zh'] as const) {
     const html = render(<VocabularyAnswer word={{ ...readerRow, row: readerRow, builtIn: false }} snapshot />);
     expect(html).toContain(readerDefinition.entry.gloss[language]);
     expect(html).toContain(readerDefinition.sentenceTranslation[language]);
-    expect(html).toContain(readerLookup.sentence);
+    expect(html.replace(/<[^>]+>/g, '')).toContain(readerLookup.sentence);
     expect(html).toContain(readerLookup.source!.title);
     expect(html).toContain(i18n.t('practice.genderMasculine'));
     expect(html).not.toContain(i18n.t('vocab.savedLanguage', { language: i18n.t('vocab.language.en') }));
@@ -377,3 +377,26 @@ for (const language of ['en', 'zh'] as const) {
     }
   });
 }
+
+test('the same meaning saved from two decks is one entry, with the part of speech on its own line and the word marked', async () => {
+  await i18n.changeLanguage('en');
+  const prepare = (text: string, deck: string) =>
+    prepareVocabularyImport(parsePlainText(text), { front: 0, back: 1, example: 2 }, deck, 'en', 1).notes[0].context;
+  const row = {
+    ...testRow('bienvenue'),
+    bookSource: undefined,
+    contexts: [
+      prepare('bienvenue\tn.f. welcome\tSoyez la bienvenue ici.', 'TEST deck A'),
+      prepare('bienvenue\twelcome\tUne bienvenue chaleureuse.', 'TEST deck B'),
+      prepare('bienvenue\twelcome, greeting\tBienvenue à tous.', 'TEST deck C'),
+    ],
+  };
+  const html = render(<VocabularyAnswer word={{ key: row.key, word: row.word, builtIn: false, row }} />);
+  expect(html.match(/welcome/g)).toHaveLength(1);
+  expect(html).not.toContain('n.f. welcome');
+  expect(html).toContain('welcome, greeting');
+  expect(html).toContain('<p class="text-xs text-ink-600">n.f.</p>');
+  expect(html).toContain('<strong class="font-semibold">bienvenue</strong>');
+  expect(html).toContain('Soyez la ');
+  expect(html).toContain('chaleureuse');
+});

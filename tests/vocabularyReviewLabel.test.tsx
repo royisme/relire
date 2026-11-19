@@ -133,14 +133,14 @@ for (const language of ['en', 'zh'] as const) {
       expect(label(render(<VocabularyAnswer word={oldSnapshot} book={book} />))).toBe(status);
       const snapshot = render(<VocabularyAnswer word={oldSnapshot} book={book} snapshot />);
       expect(label(snapshot)).toBe(plainLabel);
-      expect(builtInSection(snapshot)).toContain('TEST other edition');
+      expect(snapshot).toContain('TEST other edition');
       const oldLive: VocabularyJoined = { ...word, bookSource: otherSource };
       const live = render(<VocabularyAnswer word={oldLive} book={book} />);
       expect(label(live)).toBe(plainLabel);
-      expect(builtInSection(live)).toContain('TEST other edition');
+      expect(live).toContain('TEST other edition');
       const matchingSnapshot = render(<VocabularyAnswer word={oldLive} book={book} snapshot />);
       expect(label(matchingSnapshot)).toBe(status);
-      expect(builtInSection(matchingSnapshot)).toContain(candidate.bookSource!.senses[0].gloss[language]);
+      expect(matchingSnapshot).toContain(candidate.bookSource!.senses[0].gloss[language]);
       expect(builtInSection(matchingSnapshot)).not.toContain('TEST other edition');
     }
   });
@@ -148,7 +148,7 @@ for (const language of ['en', 'zh'] as const) {
   test(`${language}: status replaces the existing metadata line without adding or removing paragraphs`, async () => {
     await i18n.changeLanguage(language);
     const sections = [undefined, unreviewed, reviewed].map((book) =>
-      builtInSection(render(<VocabularyAnswer word={word} book={book} />)),
+      render(<VocabularyAnswer word={word} book={book} />),
     );
     const paragraphCounts = sections.map((section) => (section.match(/<p\b/g) ?? []).length);
     // One meaning paragraph and the existing built-in metadata paragraph.
