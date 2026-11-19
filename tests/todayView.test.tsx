@@ -1,10 +1,11 @@
 /** Server-rendered Today view contracts in both locales; no browser, storage reads or real learner activity. */
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, expect, spyOn, test } from 'bun:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { readerTestWindow } from './fixtures/readerTestWindow';
+import * as progressHook from '../src/hooks/useReaderProgress';
 import type { TodayPlan, TodayStep } from '../src/services/today/plan';
 import type { VocabularyModel } from '../src/hooks/useVocabulary';
 import en from '../src/i18n/locales/en.json';
@@ -281,11 +282,19 @@ for (const language of ['en', 'zh']) {
       refresh: async () => undefined,
       savePreferences: async () => undefined,
     };
-    const html = renderToStaticMarkup(
-      <I18nextProvider i18n={i18n}>
-        <TodayPage vocabulary={vocabulary} />
-      </I18nextProvider>,
-    ).replaceAll('&#x27;', "'");
+    // A server render cannot subscribe to the progress store; an unread progress is the state this page waits on.
+    const progress = spyOn(progressHook, 'useReaderProgress').mockReturnValue({ retry: () => undefined });
+    const html = (() => {
+      try {
+        return renderToStaticMarkup(
+          <I18nextProvider i18n={i18n}>
+            <TodayPage vocabulary={vocabulary} />
+          </I18nextProvider>,
+        ).replaceAll('&#x27;', "'");
+      } finally {
+        progress.mockRestore();
+      }
+    })();
     expect(html).toContain('role="status"');
     expect(html).toContain(i18n.t('today.title'));
     expect(html).toContain(i18n.t('today.loading'));

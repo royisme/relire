@@ -17,7 +17,7 @@ const store = liveRead<ReaderUnits>(
       (units) => ({ units, error: null }),
       (err) => ({ units: null, error: errorMessage(err) }),
     ),
-  (changed) => subscribeExercises(changed),
+  (changed) => subscribeExercises(() => void changed()),
 );
 
 export function useReaderUnits() {

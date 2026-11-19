@@ -280,6 +280,26 @@ test('ReaderView captures sentence id and ordinal and forwards device voice to s
     () => device.mockRestore(),
     () => sequence.mockRestore(),
   );
+  // ReaderView's effects measure and focus in a browser; this test reads props and handlers only, so those
+  // effects get inert stand-ins and are never asserted on.
+  const browser = {
+    ResizeObserver: class {
+      observe = noop;
+      disconnect = noop;
+    },
+    document: { fonts: new EventTarget(), activeElement: null, body: {}, querySelector: () => null },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: noop,
+  };
+  for (const [name, value] of Object.entries(browser)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+    undo.push(() =>
+      original ? Object.defineProperty(globalThis, name, original) : Reflect.deleteProperty(globalThis, name),
+    );
+  }
+  Object.assign(window, { clearInterval: noop });
+  undo.push(() => Reflect.deleteProperty(window, 'clearInterval'));
   const props: React.ComponentProps<typeof ReaderView> = {
     readingDocument: gradedDocument(reader, i18n.t.bind(i18n)),
     source: { kind: 'graded', readerId: reader.body.id, version: reader.version },

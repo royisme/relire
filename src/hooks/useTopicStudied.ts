@@ -1,31 +1,26 @@
 /** Reads committed studied marks with stale-load protection; write failures belong to the pressed control. */
-import { useEffect, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { errorMessage } from '../services/ai/errors';
 import { listTopicStudied, markTopicStudied, subscribeTopicStudied, unmarkTopicStudied } from '../storage/topicStudied';
+import type { TopicStudied } from '../types/topicStudied';
+import { liveRead } from './liveRead';
+
+const store = liveRead<{ rows: TopicStudied[]; error?: string }>(
+  { rows: [] },
+  (current) =>
+    listTopicStudied().then(
+      (rows) => ({ rows }),
+      (error) => ({ ...current, error: errorMessage(error) }),
+    ),
+  (changed) => subscribeTopicStudied(changed),
+);
 
 export function useTopicStudied() {
-  const [state, setState] = useState<{ studied: ReadonlySet<string>; error?: string }>({ studied: new Set() });
-  useEffect(() => {
-    let live = true;
-    let token = 0;
-    const read = async () => {
-      const request = ++token;
-      try {
-        const rows = await listTopicStudied();
-        if (live && request === token) setState({ studied: new Set(rows.map((row) => row.topicId)) });
-      } catch (error) {
-        if (live && request === token) setState((previous) => ({ ...previous, error: errorMessage(error) }));
-      }
-    };
-    void read();
-    const unsubscribe = subscribeTopicStudied(read);
-    return () => {
-      live = false;
-      unsubscribe();
-    };
-  }, []);
+  const { rows, error } = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const studied: ReadonlySet<string> = useMemo(() => new Set(rows.map((row) => row.topicId)), [rows]);
   return {
-    ...state,
+    studied,
+    error,
     mark: (id: string) => markTopicStudied(id, Date.now()),
     unmark: unmarkTopicStudied,
   };

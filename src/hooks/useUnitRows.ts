@@ -33,7 +33,7 @@ const store = liveRead<Loaded | null>(
         (rows) => ({ rows, error: null }),
         (err) => ({ rows: [], error: errorMessage(err) }),
       ),
-  (changed) => subscribeExercises(changed),
+  (changed) => subscribeExercises(() => void changed()),
 );
 
 export function useUnitRows() {

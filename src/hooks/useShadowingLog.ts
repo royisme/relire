@@ -5,11 +5,10 @@
  * because the edition is pinned by version and never becomes another source). Order is
  * never stored, always derived.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Article } from '../types';
 import type { ExerciseUnit } from '../types/exercises';
-import type { ReaderProgress } from '../types/readerProgress';
 import { gradedDocument, passageDocument, readerIdentity, type ReaderDocument } from '../types/readerSource';
 import type { ShadowingSentence } from '../types/shadowing';
 import { listShadowing, subscribeShadowing, sourceOfRecording } from '../storage/shadowing';
@@ -18,6 +17,7 @@ import { normalizeText } from '../storage/audio';
 import { errorMessage } from '../services/ai/errors';
 import { setLabel, unitTitle } from '../services/exercises/setLabel';
 import { splitArticle } from '../utils/sentences';
+import { liveRead } from './liveRead';
 
 export interface LogRow {
   record: ShadowingSentence;
@@ -34,50 +34,34 @@ export interface LogGroup {
   unavailable?: boolean;
 }
 
+/** A list read that keeps the last rows when a later read fails; `value` stays null until the first success. */
+const listRead = <T>(list: () => Promise<T>, listen: (changed: () => Promise<void>) => () => void) =>
+  liveRead<{ value: T | null; error: string | null }>(
+    { value: null, error: null },
+    (current) =>
+      list().then(
+        (value) => ({ value, error: null }),
+        (err) => ({ ...current, error: errorMessage(err) }),
+      ),
+    listen,
+  );
+
+const recordsStore = listRead(
+  () => listShadowing(),
+  (changed) => subscribeShadowing(() => void changed()),
+);
+const progressStore = listRead(
+  () => listReaderProgress(),
+  (changed) => subscribeReaders(changed),
+);
+
 export function useShadowingLog(articles: Article[], units: ExerciseUnit[] | null, unitsError: string | null) {
   const { t, i18n } = useTranslation();
-  const [records, setRecords] = useState<ShadowingSentence[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState<ReaderProgress[] | null>(null);
-  const [progressError, setProgressError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      listShadowing().then(
-        (all) => {
-          if (!live) return;
-          setRecords(all);
-          setError(null);
-        },
-        (err) => live && setError(errorMessage(err)),
-      );
-    void load();
-    const unsubscribe = subscribeShadowing(() => void load());
-    return () => {
-      live = false;
-      unsubscribe();
-    };
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      listReaderProgress().then(
-        (rows) => {
-          if (!live) return;
-          setProgress(rows);
-          setProgressError(null);
-        },
-        (err) => live && setProgressError(errorMessage(err)),
-      );
-    void load();
-    const unsubscribe = subscribeReaders(() => void load());
-    return () => {
-      live = false;
-      unsubscribe();
-    };
-  }, []);
+  const { value: records, error } = useSyncExternalStore(recordsStore.subscribe, recordsStore.getSnapshot);
+  const { value: progress, error: progressError } = useSyncExternalStore(
+    progressStore.subscribe,
+    progressStore.getSnapshot,
+  );
 
   const { groups, removed } = useMemo(() => {
     const bySource = new Map<string, ShadowingSentence[]>();
