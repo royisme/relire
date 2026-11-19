@@ -6,6 +6,7 @@
  * to the Conjugation page) is drawn; a lexicon failure shows its real text above it. A plain `ui/table`, not
  * the page's `TenseSection`: that draws a verified verb with statuses and an auxiliary the lexicon cannot supply.
  */
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLexiconVerb } from '../../hooks/useLexiconVerb';
 import { matchVerbForm } from '../../services/lexicon/match';
@@ -17,12 +18,22 @@ import { Link } from '../shell/Link';
 import { Table, TableBody, TableCell, TableRow } from '../ui/table';
 import { TensesDisclosure } from './TensesDisclosure';
 
-export function DictionaryTenses({ lemma, lookup, fallback }: { lemma: string; lookup: string; fallback: ReactNode }) {
-  const { t } = useTranslation();
-  const { status, data, error } = useLexiconVerb(lemma);
+type Props = { lemma: string; lookup: string; fallback: ReactNode };
 
-  if (status === 'loading') return <p className="text-sm text-ink-500">{t('wordModal.conjugationLoading')}</p>;
-  if (status === 'error')
+export function DictionaryTenses(props: Props) {
+  const { t } = useTranslation();
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-500">{t('wordModal.conjugationLoading')}</p>}>
+      <Tenses {...props} />
+    </Suspense>
+  );
+}
+
+function Tenses({ lemma, lookup, fallback }: Props) {
+  const { t } = useTranslation();
+  const { data, error } = useLexiconVerb(lemma);
+
+  if (error !== undefined)
     return (
       <div className="space-y-2">
         <p role="alert" className="break-words text-sm text-bad-700">

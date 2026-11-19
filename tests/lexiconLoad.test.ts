@@ -4,14 +4,13 @@
  * response shapes are the app's own.
  */
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { useLexiconVerb } from '../src/hooks/useLexiconVerb';
 import { lexiconForm, lexiconLemma, resetLexiconForTests } from '../src/services/lexicon/load';
 import { lexiconVerb, lexiconVerbLines } from '../src/services/lexicon/verbs';
 import { LexiconFormResponseSchema, LexiconLemmaResponseSchema } from '../src/types/lexicon';
 import { chanterData } from './fixtures/lexicon';
 import { failure } from './fixtures/storage';
+import { settled, suspended } from './fixtures/suspended';
 
 /** The committed data file, at the URL the loader resolves. */
 const BUNDLE_URL = new URL('../data/lexicon/lexicon.json', import.meta.url);
@@ -155,8 +154,26 @@ test('a lemma the AI named is tried as written, then without its pronoun; a non-
   expect(await lexiconVerb('xyzzy')).toBeUndefined();
 });
 
-test('the conjugation slot starts loading: no content-service gate is left', () => {
-  const status = () => createElement((): string => useLexiconVerb('chanter').status);
-  expect(renderToStaticMarkup(status())).toBe('loading');
-  expect(fetchSpy).not.toHaveBeenCalled();
+// What the conjugation slot draws from the hook: a cell of the verb, or the real error text.
+const verb = (lemma: string) => () => {
+  const { data, error } = useLexiconVerb(lemma);
+  return error ?? data?.tenses?.present?.['1pl']?.[0] ?? 'no verb';
+};
+
+test('the conjugation slot starts loading and asks the lexicon with no content-service gate, once per lemma', async () => {
+  answerWithFile();
+  expect(suspended(verb('chanter'))).toBe('loading');
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+  expect(await settled(verb('chanter'))).toBe('chantons');
+  expect(suspended(verb('chanter'))).toBe('chantons');
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+});
+
+test('the slot shows a lexicon failure as its real text, and a word that is no verb as no verb data', async () => {
+  answerWith(() => Promise.reject(new TypeError('TEST ONLY offline')));
+  expect(suspended(verb('finir'))).toBe('loading');
+  expect(await settled(verb('finir'))).toBe('TEST ONLY offline');
+  answerWithFile();
+  expect(suspended(verb('xyzzy'))).toBe('loading');
+  expect(await settled(verb('xyzzy'))).toBe('no verb');
 });

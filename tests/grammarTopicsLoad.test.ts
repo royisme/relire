@@ -12,6 +12,7 @@ import { useGrammarTagIndex } from '../src/hooks/useGrammarTagIndex';
 import { cacheCounts, getCached, putCached } from '../src/storage/cache';
 import { freshSettingsStorage, restoreSettingsStorage, serviceOff, serviceOn } from './fixtures/contentServiceSettings';
 import { failure, freshDb } from './fixtures/storage';
+import { settled, suspended } from './fixtures/suspended';
 import { topicFixture } from './fixtures/grammarTopics';
 
 const origin = 'http://content.test';
@@ -158,12 +159,41 @@ test('tag-index requests share in-flight work without parsing topics, then a lat
   }
 });
 
-test('hooks begin loading and a tag hook without the service is ready without a request', () => {
+test('the list hook begins loading', () => {
   const topics = () => createElement((): string => useGrammarTopics().status);
-  const tags = () => createElement((): string => useGrammarTagIndex().status);
   expect(renderToStaticMarkup(topics())).toBe('loading');
-  expect(renderToStaticMarkup(tags())).toBe('loading');
+});
+
+// What a label draws from the hook: the index as text, or "plain" when there is none.
+function TagsProbe() {
+  const index = useGrammarTagIndex();
+  return index ? `index:${Object.keys(index).join(',')}` : 'plain';
+}
+
+test('the tag hook asks the service once per address: plain while loading, then the index', async () => {
+  serviceOn('http://tag-ok.test');
+  fetchSpy.mockImplementation(
+    Object.assign(async () => Response.json({ articles: ['test-only'] }), { preconnect: () => {} }),
+  );
+  expect(suspended(TagsProbe)).toBe('loading');
+  expect(await settled(TagsProbe)).toBe('index:articles');
+  expect(suspended(TagsProbe)).toBe('index:articles');
+  expect(fetchSpy).toHaveBeenCalledTimes(1);
+  expect(fetchSpy.mock.calls[0][0]).toBe('http://tag-ok.test/v1/tag-index');
+});
+
+test('a failed tag-index load leaves the label plain and is not asked again until reload', async () => {
+  serviceOn('http://tag-down.test');
+  fetchSpy.mockImplementation(Object.assign(async () => Response.error(), { preconnect: () => {} }));
+  expect(suspended(TagsProbe)).toBe('loading');
+  expect(await settled(TagsProbe)).toBe('plain');
+  const asked = fetchSpy.mock.calls.length;
+  expect(suspended(TagsProbe)).toBe('plain');
+  expect(fetchSpy).toHaveBeenCalledTimes(asked);
+});
+
+test('a tag hook without the service is plain and makes no request', () => {
   serviceOff();
-  expect(renderToStaticMarkup(tags())).toBe('ready');
+  expect(suspended(TagsProbe)).toBe('plain');
   expect(fetchSpy).not.toHaveBeenCalled();
 });

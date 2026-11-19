@@ -1,5 +1,5 @@
 /** Owns noun-drill inputs and a bounded save status; useUnitSaver retains prepared identities after failure. */
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUnitSaver } from '../../../hooks/useUnitSaver';
@@ -19,16 +19,29 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 /** The Add exercises entry loads the same pack as Grammar → Gender, without its reference table. */
 export function GenderDrillEntry() {
   const { t } = useTranslation();
-  const state = useNounGenderPack();
   return (
-    <div className="min-h-64" aria-busy={state.status === 'loading'}>
-      {state.status === 'loading' && <p className="text-sm text-ink-500">{t('nounGender.loading')}</p>}
-      {state.status === 'error' && (
+    <Suspense
+      fallback={
+        <div className="min-h-64" aria-busy="true">
+          <p className="text-sm text-ink-500">{t('nounGender.loading')}</p>
+        </div>
+      }
+    >
+      <LoadedDrillEntry />
+    </Suspense>
+  );
+}
+
+function LoadedDrillEntry() {
+  const { pack, error } = useNounGenderPack();
+  return (
+    <div className="min-h-64" aria-busy="false">
+      {error !== undefined && (
         <p role="alert" className="break-words text-sm text-bad-700">
-          {state.error}
+          {error}
         </p>
       )}
-      {state.status === 'ready' && <GenderDrillForm pack={state.pack} />}
+      {pack && <GenderDrillForm pack={pack} />}
     </div>
   );
 }

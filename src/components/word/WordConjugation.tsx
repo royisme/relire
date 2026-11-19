@@ -8,7 +8,7 @@
  * in the main bundle. Does not own the section frame (WordDetailModal).
  */
 import { ArrowRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGrammarPack } from '../../hooks/useGrammarPack';
 import { verifyPackVerb } from '../../services/conjugation/verify';
@@ -21,9 +21,20 @@ import { TenseSection } from '../study/grammar/TenseSection';
 import { DictionaryTenses } from './DictionaryTenses';
 import { TensesDisclosure } from './TensesDisclosure';
 
-export function WordConjugation({ lemma, lookup }: { lemma: string; lookup: string }) {
+type Props = { lemma: string; lookup: string };
+
+export function WordConjugation(props: Props) {
   const { t } = useTranslation();
-  const { status, pack, error } = useGrammarPack();
+  return (
+    <Suspense fallback={<p className="text-sm text-ink-500">{t('wordModal.conjugationLoading')}</p>}>
+      <Conjugation {...props} />
+    </Suspense>
+  );
+}
+
+function Conjugation({ lemma, lookup }: Props) {
+  const { t } = useTranslation();
+  const { pack, error } = useGrammarPack();
   const row = useMemo(() => (pack ? findPackVerb(pack, lemma) : undefined), [pack, lemma]);
   const verb = useMemo(() => (row ? verifyPackVerb(row) : undefined), [row]);
   // Only the finite cells the tapped word writes: the compound tenses and the participles are not in the reverse
@@ -33,8 +44,7 @@ export function WordConjugation({ lemma, lookup }: { lemma: string; lookup: stri
     [pack, row, lookup],
   );
 
-  if (status === 'loading') return <p className="text-sm text-ink-500">{t('wordModal.conjugationLoading')}</p>;
-  if (status === 'error')
+  if (error !== undefined)
     return (
       <p role="alert" className="break-words text-sm text-bad-700">
         {error}

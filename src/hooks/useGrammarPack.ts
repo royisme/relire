@@ -1,33 +1,25 @@
-/** Owns mount-scoped pack readiness (ready on the first render when the pack is already loaded); not loading/cache policy, lookup or rendering. */
-import { useEffect, useState } from 'react';
+/** Owns the once-per-session pack read (no suspending when the pack is already loaded); not loading/cache policy, lookup or rendering. The caller sits under a `<Suspense>`. */
+import { use } from 'react';
 import { errorMessage } from '../services/ai/errors';
 import { loadedGrammarPack, loadGrammarPack } from '../services/grammarPack/load';
 import type { GrammarPack } from '../types/grammarPack';
 
-interface GrammarPackState {
-  status: 'loading' | 'ready' | 'error';
-  pack?: GrammarPack;
-  error?: string;
-}
+type GrammarPackState = { pack: GrammarPack; error?: undefined } | { pack?: undefined; error: string };
+
+// `use` needs one stable promise; a failure stays until reload.
+let load: Promise<GrammarPackState> | undefined;
 
 export function useGrammarPack(): GrammarPackState {
-  const [state, setState] = useState<GrammarPackState>(() => {
-    const pack = loadedGrammarPack();
-    return pack ? { status: 'ready', pack } : { status: 'loading' };
-  });
-  useEffect(() => {
-    let live = true;
-    void loadGrammarPack().then(
-      (pack) => {
-        if (live) setState({ status: 'ready', pack });
-      },
-      (error: unknown) => {
-        if (live) setState({ status: 'error', error: errorMessage(error) });
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  return state;
+  const pack = loadedGrammarPack();
+  if (pack) return { pack };
+  load ??= loadGrammarPack().then(
+    (loaded): GrammarPackState => ({ pack: loaded }),
+    (error: unknown): GrammarPackState => ({ error: errorMessage(error) }),
+  );
+  return use(load);
+}
+
+/** Only for tests: the cached read outlives the loader's own reset. */
+export function resetGrammarPackReadForTests(): void {
+  load = undefined;
 }

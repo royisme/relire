@@ -10,10 +10,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExerciseUnit } from '../../../hooks/useExerciseUnit';
-import { useGrammarPack } from '../../../hooks/useGrammarPack';
 import { useUnitSaver } from '../../../hooks/useUnitSaver';
 import type { ConjugationResult as Result } from '../../../services/conjugation/resolve';
 import { DEFAULT_DRILL_LEVEL, prepareConjugationDrills } from '../../../services/exercises/fromConjugation';
+import { loadedGrammarPack } from '../../../services/grammarPack/load';
 import type { VocabularyWordLookup } from '../../../services/vocabulary/identity';
 import type { ExerciseUnit } from '../../../types/exercises';
 import { TENSES, type Tense } from '../../../types/grammarPack';
@@ -56,7 +56,6 @@ function UnitDrill({
 
 export function ConjugationPractice({ result, onWord, onMissingKey }: Props) {
   const { t } = useTranslation();
-  const pack = useGrammarPack();
   const { status, save, drop } = useUnitSaver();
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState<'all' | Tense | null>(null);
@@ -79,7 +78,8 @@ export function ConjugationPractice({ result, onWord, onMissingKey }: Props) {
         level: DEFAULT_DRILL_LEVEL,
         perUnit: DRILL_ITEMS,
         maxPerVerb: DRILL_ITEMS,
-        packVersion: verb.status === 'pack-reviewed' ? pack.pack?.packVersion : undefined,
+        // The page already loads the pack; a press before it is loaded makes drills without a pack version.
+        packVersion: verb.status === 'pack-reviewed' ? loadedGrammarPack()?.packVersion : undefined,
         t,
       }),
     );

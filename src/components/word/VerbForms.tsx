@@ -13,6 +13,7 @@ import { useGrammarPack } from '../../hooks/useGrammarPack';
 import { lookupVerbForms } from '../../services/grammarPack/reverse';
 import type { VerbFormMatch } from '../../services/lexicon/match';
 import { lexiconVerbLines, type LexiconVerbLines } from '../../services/lexicon/verbs';
+import type { GrammarPack } from '../../types/grammarPack';
 import { Section } from './Section';
 
 /** One retry per failed lexicon result, so a re-render reads the same promise. */
@@ -26,11 +27,24 @@ function Retried({ lookup, lexicon }: { lookup: string; lexicon: LexiconVerbLine
     retry = lexiconVerbLines(lookup);
     retries.set(lexicon, retry);
   }
-  return <VerbFormLines lookup={lookup} settled={use(retry)} />;
+  return <PackLines lookup={lookup} settled={use(retry)} />;
+}
+
+function PackedLines({ lookup, settled }: { lookup: string; settled: LexiconVerbLines }) {
+  return <VerbFormLines lookup={lookup} settled={settled} pack={useGrammarPack().pack} />;
+}
+
+/** Until the pack is read (or when it did not load) only the lexicon's lines are drawn. */
+function PackLines({ lookup, settled }: { lookup: string; settled: LexiconVerbLines }) {
+  return (
+    <Suspense fallback={<VerbFormLines lookup={lookup} settled={settled} pack={undefined} />}>
+      <PackedLines lookup={lookup} settled={settled} />
+    </Suspense>
+  );
 }
 
 export function VerbForms({ lookup, lexicon }: { lookup: string; lexicon: LexiconVerbLines }) {
-  const lines = <VerbFormLines lookup={lookup} settled={lexicon} />;
+  const lines = <PackLines lookup={lookup} settled={lexicon} />;
   if (!lexicon.error) return lines;
   return (
     <Suspense fallback={lines}>
@@ -39,9 +53,16 @@ export function VerbForms({ lookup, lexicon }: { lookup: string; lexicon: Lexico
   );
 }
 
-function VerbFormLines({ lookup, settled }: { lookup: string; settled: LexiconVerbLines }) {
+function VerbFormLines({
+  lookup,
+  settled,
+  pack,
+}: {
+  lookup: string;
+  settled: LexiconVerbLines;
+  pack: GrammarPack | undefined;
+}) {
   const { t } = useTranslation();
-  const { pack } = useGrammarPack();
   const lines = useMemo(
     () => [
       ...(pack ? lookupVerbForms(pack, lookup) : []).map(({ verb, tenses, participles }) => ({

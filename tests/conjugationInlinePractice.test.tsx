@@ -27,7 +27,6 @@ const { TenseSection } = await import('../src/components/study/grammar/TenseSect
 const { ConjugationPractice } = await import('../src/components/study/grammar/ConjugationPractice');
 const unitHook = await import('../src/hooks/useExerciseUnit');
 const saverHook = await import('../src/hooks/useUnitSaver');
-const packHook = await import('../src/hooks/useGrammarPack');
 const storage = await import('../src/storage/exercises');
 const { emptyItems, sheetProgress } = await import('../src/hooks/exerciseUnit/model');
 const { verifyAnswer, verifyPackVerb } = await import('../src/services/conjugation/verify');
@@ -130,7 +129,6 @@ test('a press after a failed save makes the tense that was pressed, not the reta
     if (saves.length === 1) throw new Error('TEST storage down');
     return units;
   }) as typeof storage.saveUnits);
-  const pack = spyOn(packHook, 'useGrammarPack').mockReturnValue({ status: 'loading' } as never);
   const translation = spyOn(translations, 'useTranslation').mockReturnValue({
     t: (key: string, options?: Record<string, unknown>) => i18n.t(key, options as never),
   } as never);
@@ -154,7 +152,6 @@ test('a press after a failed save makes the tense that was pressed, not the reta
     expect(saves).toEqual([['present'], ['imparfait']]);
   } finally {
     save.mockRestore();
-    pack.mockRestore();
     translation.mockRestore();
     restore.forEach((spy) => spy.mockRestore());
   }

@@ -7,7 +7,7 @@
  * (hooks/useConjugation) or the result's drawing (ConjugationResult).
  */
 import { Loader2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConjugation } from '../../../hooks/useConjugation';
 import { useGrammarPack } from '../../../hooks/useGrammarPack';
@@ -15,6 +15,23 @@ import type { VocabularyWordLookup } from '../../../services/vocabulary/identity
 import { Button } from '../../ui/button';
 import { PageHeader } from '../../ui/page-header';
 import { ConjugationPractice } from './ConjugationPractice';
+
+/** The reviewed verbs, so the usual case is one press and no typing; nothing is drawn while the pack loads or if it failed. */
+function PackVerbs({ onPick }: { onPick: (infinitive: string) => void }) {
+  const { t } = useTranslation();
+  const { pack } = useGrammarPack();
+  if (!pack) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 text-xs text-ink-500">{t('conjugation.page.packVerbs')}</span>
+      {pack.verbs.map((verb) => (
+        <Button key={verb.id} type="button" variant="ghost" size="sm" lang="fr" onClick={() => onPick(verb.infinitive)}>
+          {verb.infinitive}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 export function ConjugationPage({
   initialVerb,
@@ -28,7 +45,6 @@ export function ConjugationPage({
   const { t } = useTranslation();
   const [typed, setTyped] = useState(initialVerb ?? '');
   const { working, result, error, run } = useConjugation();
-  const pack = useGrammarPack();
 
   // The page is keyed by the address's verb, so this runs once per prefill.
   useEffect(() => {
@@ -65,27 +81,14 @@ export function ConjugationPage({
             {t(working ? 'conjugation.page.working' : 'conjugation.page.button')}
           </Button>
         </div>
-        {/* The reviewed verbs, so the usual case is one press and no typing; the input stays for any other verb. */}
-        {pack.status === 'ready' && pack.pack && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs text-ink-500">{t('conjugation.page.packVerbs')}</span>
-            {pack.pack.verbs.map((verb) => (
-              <Button
-                key={verb.id}
-                type="button"
-                variant="ghost"
-                size="sm"
-                lang="fr"
-                onClick={() => {
-                  setTyped(verb.infinitive);
-                  run(verb.infinitive);
-                }}
-              >
-                {verb.infinitive}
-              </Button>
-            ))}
-          </div>
-        )}
+        <Suspense fallback={null}>
+          <PackVerbs
+            onPick={(infinitive) => {
+              setTyped(infinitive);
+              run(infinitive);
+            }}
+          />
+        </Suspense>
       </form>
       <div aria-busy={working} className="min-h-96">
         {error ? (

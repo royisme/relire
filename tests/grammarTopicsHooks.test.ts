@@ -54,8 +54,7 @@ afterEach(() => {
 
 test('without a configured service a mounted tag hook stays plain and makes no request', () => {
   serviceOff();
-  expect(useGrammarTagIndex()).toEqual({ status: 'ready' });
-  expect(effect()).toBeUndefined();
+  expect(useGrammarTagIndex()).toBeUndefined();
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 

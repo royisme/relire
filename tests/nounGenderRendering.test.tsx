@@ -6,8 +6,8 @@ import { I18nextProvider } from 'react-i18next';
 import i18next from 'i18next';
 import en from '../src/i18n/locales/en.json';
 import zh from '../src/i18n/locales/zh.json';
-import { loadNounGenderPack } from '../src/services/nounGender/load';
-import * as packHook from '../src/hooks/useNounGenderPack';
+import * as loader from '../src/services/nounGender/load';
+import { resetNounGenderPackReadForTests } from '../src/hooks/useNounGenderPack';
 import { prepareGenderDrills } from '../src/services/exercises/fromGender';
 import { GenderCheckControl } from '../src/components/practice/controls/GenderCheckControl';
 import { NounGenderHint } from '../src/components/word/NounGenderHint';
@@ -32,7 +32,7 @@ await i18n.init({
   interpolation: { escapeValue: false },
 });
 const render = (node: ReactNode) => renderToStaticMarkup(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>);
-const pack = await loadNounGenderPack();
+const pack = await loader.loadNounGenderPack();
 const [unit] = prepareGenderDrills({ pack, t: i18n.t.bind(i18n), count: pack.nouns.length });
 const plage = unit.items.find((item) => item.id === 'plage')!;
 const control = (item: ExerciseItem, checked: boolean | null) =>
@@ -106,21 +106,35 @@ for (const language of ['en', 'zh'] as const) {
   });
 }
 
-test('reference loading and real errors occupy one bounded reserved region', () => {
-  const state = spyOn(packHook, 'useNounGenderPack').mockReturnValue({ status: 'loading' });
+test('reference loading and real errors occupy one bounded reserved region', async () => {
+  // The page reads the pack through the real loader: a pack that is not loaded yet shows the loading region.
+  const restart = () => {
+    loader.resetNounGenderPackForTests();
+    resetNounGenderPackReadForTests();
+  };
+  const settledPage = async () => {
+    for (let i = 0; i < 100 && render(<GenderPage />).includes(i18n.t('nounGender.loading')); i++) await Bun.sleep(5);
+    return render(<GenderPage />);
+  };
+  const load = spyOn(loader, 'loadNounGenderPack');
   try {
+    restart();
+    load.mockRejectedValueOnce(new Error('TEST noun chunk unavailable'));
     const loading = render(<GenderPage />);
     expect(loading).toContain(i18n.t('nounGender.loading'));
     expect(loading).toContain('h-96 overflow-y-auto');
     expect(loading).toContain('aria-busy="true"');
-    state.mockReturnValue({ status: 'error', error: 'TEST noun chunk unavailable' });
-    const error = render(<GenderPage />);
+    expect(loading).not.toContain('role="alert"');
+    const error = await settledPage();
     expect(error).toContain('TEST noun chunk unavailable');
     expect(error).toContain('role="alert"');
     expect(error).toContain('h-96 overflow-y-auto');
+    expect(error).not.toContain(i18n.t('nounGender.loading'));
     expect(error).not.toContain('data-rule=');
   } finally {
-    state.mockRestore();
+    load.mockRestore();
+    restart();
+    await loader.loadNounGenderPack();
   }
 });
 

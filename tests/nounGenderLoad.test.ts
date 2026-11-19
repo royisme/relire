@@ -1,19 +1,27 @@
 /** Noun-pack whole-load validation, sharing, immutability and later-opening retry, with the committed reviewed pack. */
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
-import { createElement } from 'react';
-import * as React from 'react';
 import * as loader from '../src/services/nounGender/load';
-import { renderToStaticMarkup } from 'react-dom/server';
 import data from '../src/data/noun-gender/pack.json';
 import { NounGenderPackSchema } from '../src/types/nounGender';
 import { NounGenderRuleIdSchema, tendencyPercent } from '../src/types/nounGenderDrill';
 import { loadNounGenderPack, loadedNounGenderPack, resetNounGenderPackForTests } from '../src/services/nounGender/load';
-import { useNounGenderPack } from '../src/hooks/useNounGenderPack';
+import { resetNounGenderPackReadForTests, useNounGenderPack } from '../src/hooks/useNounGenderPack';
+import { settled, suspended } from './fixtures/suspended';
 import en from '../src/i18n/locales/en.json';
 import zh from '../src/i18n/locales/zh.json';
 
-beforeEach(resetNounGenderPackForTests);
-afterEach(resetNounGenderPackForTests);
+const resetAll = () => {
+  resetNounGenderPackForTests();
+  resetNounGenderPackReadForTests();
+};
+beforeEach(resetAll);
+afterEach(resetAll);
+
+// What a screen draws from the hook: "ready", or the real error text.
+function NounProbe() {
+  const { pack, error } = useNounGenderPack();
+  return pack ? 'ready' : error;
+}
 
 test('concurrent and later loads share one promise, parse and deeply frozen pack', async () => {
   void NounGenderPackSchema.safeParse;
@@ -63,10 +71,13 @@ test('invalid rows reject the whole load with their real reasons; failure is not
 });
 
 test('the hook starts ready after preload and the real pack retains all 17 rules, including ure', async () => {
-  const probe = () => createElement(() => useNounGenderPack().status);
-  expect(renderToStaticMarkup(probe())).toBe('loading');
-  const pack = await loadNounGenderPack();
-  expect(renderToStaticMarkup(probe())).toBe('ready');
+  // The bundled pack arrives through a dynamic import, so it is still pending on the first render.
+  const loading = loadNounGenderPack();
+  expect(suspended(NounProbe)).toBe('loading');
+  const pack = await loading;
+  // A hook that never read before must not suspend once the pack is loaded.
+  resetNounGenderPackReadForTests();
+  expect(suspended(NounProbe)).toBe('ready');
   expect(pack.rules).toHaveLength(17);
   expect(pack.nouns).toHaveLength(337);
   expect(new Set(pack.rules.map((rule) => rule.id))).toEqual(new Set(NounGenderRuleIdSchema.options));
@@ -82,55 +93,27 @@ test('the hook starts ready after preload and the real pack retains all 17 rules
   }
 });
 
-test('hook preserves load errors, retries on a later mount and drops an unmounted reply', async () => {
-  type State = ReturnType<typeof useNounGenderPack>;
-  let state: State = { status: 'loading' };
-  let effect: React.EffectCallback | undefined;
-  const stateSpy = spyOn(React, 'useState').mockImplementation((() => [
-    state,
-    (next: State) => {
-      state = next;
-    },
-  ]) as typeof React.useState);
-  const effectSpy = spyOn(React, 'useEffect').mockImplementation((next) => {
-    effect = next;
-  });
+test('the hook preserves a load error and reads it once until reload; a pack the loader later holds wins', async () => {
   const loadSpy = spyOn(loader, 'loadNounGenderPack').mockRejectedValueOnce(new Error('TEST noun pack unavailable'));
   try {
-    expect(useNounGenderPack()).toEqual({ status: 'loading' });
-    const closeFailure = effect!();
-    await Bun.sleep(0);
-    expect(useNounGenderPack()).toEqual({ status: 'error', error: 'TEST noun pack unavailable' });
-    if (typeof closeFailure === 'function') closeFailure();
-
-    state = { status: 'loading' };
-    const pack = NounGenderPackSchema.parse(data);
-    let finish!: (value: typeof pack) => void;
-    loadSpy.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
-    expect(useNounGenderPack()).toEqual({ status: 'loading' });
-    const close = effect!();
-    if (typeof close === 'function') close();
-    finish(pack);
-    await Bun.sleep(0);
-    expect(state).toEqual({ status: 'loading' });
-
-    loadSpy.mockResolvedValueOnce(pack);
-    useNounGenderPack();
-    const closeSuccess = effect!();
-    await Bun.sleep(0);
-    expect(useNounGenderPack()).toEqual({ status: 'ready', pack });
-    expect(loadSpy).toHaveBeenCalledTimes(3);
-    if (typeof closeSuccess === 'function') closeSuccess();
+    expect(suspended(NounProbe)).toBe('loading');
+    expect(await settled(NounProbe)).toBe('TEST noun pack unavailable');
+    // The loader would take a retry, but the read stays on the failure it already holds.
+    expect(suspended(NounProbe)).toBe('TEST noun pack unavailable');
+    expect(loadSpy).toHaveBeenCalledTimes(1);
   } finally {
-    stateSpy.mockRestore();
-    effectSpy.mockRestore();
     loadSpy.mockRestore();
   }
+  // Once the loader holds the pack, the read hands over that pack itself, without suspending.
+  const pack = await loadNounGenderPack();
+  let read: ReturnType<typeof useNounGenderPack> | undefined;
+  expect(
+    suspended(() => {
+      read = useNounGenderPack();
+      return 'seen';
+    }),
+  ).toBe('seen');
+  expect(read!.pack).toBe(pack);
 });
 
 test('percentage formatting never rounds a non-perfect sample to 100', () => {

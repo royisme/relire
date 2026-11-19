@@ -1,34 +1,21 @@
-/** Owns mount-scoped tag-index readiness without loading topic content; not link rendering. */
-import { useEffect, useState } from 'react';
-import { errorMessage } from '../services/ai/errors';
+/** Owns the once-per-session tag-index read without loading topic content; not link rendering. The caller sits under a `<Suspense>`. */
+import { use } from 'react';
 import { loadGrammarTagIndex } from '../services/grammarTopics/tagIndex';
 import { contentServiceUrl } from '../services/grammarTopics/service';
 import type { GrammarTagIndex } from '../types/grammarTagIndex';
 
-interface GrammarTagIndexState {
-  status: 'loading' | 'ready' | 'error';
-  index?: GrammarTagIndex;
-  error?: string;
-}
+// `use` needs one stable promise, so the index is asked once per service address and session. A failed load
+// resolves to no index: its only reader draws plain text then and reports no error.
+const loads = new Map<string, Promise<GrammarTagIndex | undefined>>();
 
-export function useGrammarTagIndex(): GrammarTagIndexState {
-  const [state, setState] = useState<GrammarTagIndexState>(
-    contentServiceUrl() ? { status: 'loading' } : { status: 'ready' },
-  );
-  useEffect(() => {
-    if (!contentServiceUrl()) return;
-    let live = true;
-    void loadGrammarTagIndex().then(
-      (index) => {
-        if (live) setState({ status: 'ready', index });
-      },
-      (error: unknown) => {
-        if (live) setState({ status: 'error', error: errorMessage(error) });
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
-  return state;
+/** The index, or undefined without a service or when it could not be loaded. */
+export function useGrammarTagIndex(): GrammarTagIndex | undefined {
+  const url = contentServiceUrl();
+  if (!url) return undefined;
+  let load = loads.get(url);
+  if (!load) {
+    load = loadGrammarTagIndex().catch(() => undefined);
+    loads.set(url, load);
+  }
+  return use(load);
 }
