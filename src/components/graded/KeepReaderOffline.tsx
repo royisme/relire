@@ -1,5 +1,5 @@
 /** Explicit offline-save control; success appears only after the committed cache write, never a disposable fetch. */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { keepReaderOffline } from '../../services/gradedReaders/service';
 import type { ReaderSummary } from '../../services/gradedReaders/catalogue';
@@ -8,26 +8,19 @@ import { Button } from '../ui/button';
 
 export function KeepReaderOffline({ entry }: { entry: ReaderSummary }) {
   const { t } = useTranslation();
-  const live = useRef(false);
   const busy = useRef(false);
   const [state, setState] = useState<{ status: 'idle' | 'saving' | 'saved' | 'error'; error?: string }>({
     status: 'idle',
   });
-  useEffect(() => {
-    live.current = true;
-    return () => {
-      live.current = false;
-    };
-  }, []);
   const save = async () => {
     if (busy.current) return;
     busy.current = true;
     setState({ status: 'saving' });
     try {
       await keepReaderOffline(entry);
-      if (live.current) setState({ status: 'saved' });
+      setState({ status: 'saved' });
     } catch (error) {
-      if (live.current) setState({ status: 'error', error: errorMessage(error) });
+      setState({ status: 'error', error: errorMessage(error) });
     } finally {
       busy.current = false;
     }

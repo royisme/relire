@@ -2,7 +2,7 @@
  * Retrieval before reveal, then the plain review's rating path. Owns challenges, keys, chunks and focus,
  * not scheduling or vocabulary writes.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, EqualApproximately, X } from 'lucide-react';
 import type { VocabularyBook, VocabularyOutcome } from '../../../types/vocabulary';
@@ -67,6 +67,15 @@ const recallColors = {
   remembered: 'border-ok-200 bg-ok-50 text-ok-800 hover:bg-ok-100',
 };
 
+// The device voice decides whether `listen` is offered at all; Chrome fills the voice list after the first
+// frame, so the answer is re-read whenever the platform says its voices changed.
+const subscribeVoices = (notify: () => void) => {
+  if (!('speechSynthesis' in window)) return () => undefined;
+  const synth = window.speechSynthesis;
+  synth.addEventListener('voiceschanged', notify);
+  return () => synth.removeEventListener('voiceschanged', notify);
+};
+
 export function VocabularyRun({ model, book }: { model: VocabularyModel; book?: VocabularyBook }) {
   const { t, i18n } = useTranslation();
   const session = useVocabularyReview(model, book);
@@ -74,7 +83,7 @@ export function VocabularyRun({ model, book }: { model: VocabularyModel; book?: 
   const [card, setCard] = useState<RunCardState | null>(null);
   const [typed, setTyped] = useState('');
   const [errorOpen, setErrorOpen] = useState(false);
-  const [voiceAvailable, setVoiceAvailable] = useState(deviceVoiceReady);
+  const voiceAvailable = useSyncExternalStore(subscribeVoices, deviceVoiceReady, deviceVoiceReady);
   const appearances = useRef(new Map<string, number>());
   const submittedControl = useRef<HTMLButtonElement | null>(null);
   const recallControls = useRef<Partial<Record<VocabularyOutcome, HTMLButtonElement | null>>>({});
@@ -102,17 +111,6 @@ export function VocabularyRun({ model, book }: { model: VocabularyModel; book?: 
     setTyped('');
   }
   const message = session.error ?? (session.quotaReached ? t('vocab.quotaReached') : null);
-
-  // The device voice decides whether `listen` is offered at all; Chrome fills the voice list after the first
-  // frame, so the answer is re-read whenever the platform says its voices changed.
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-    const voices = () => setVoiceAvailable(deviceVoiceReady());
-    voices();
-    synth.addEventListener('voiceschanged', voices);
-    return () => synth.removeEventListener('voiceschanged', voices);
-  }, []);
 
   useEffect(() => () => stopOwned(), [key]);
 

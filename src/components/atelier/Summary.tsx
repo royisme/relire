@@ -1,5 +1,4 @@
 /** The end of a round: one brick per finished sentence (real results only) and the way on. Owns what it shows. */
-import { useEffect, useRef } from 'react';
 import { Check, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TurnOutcome } from '../../services/atelier/roundState';
@@ -21,19 +20,18 @@ const LOOK = {
   retried: { hue: 'yellow', Icon: RotateCcw },
 } as const;
 
+// The round's focused control is gone, so the summary takes focus and announces its counts. A ref callback with a
+// stable identity runs once, when the heading mounts.
+const focusHeading = (heading: HTMLHeadingElement | null) => heading?.focus({ preventScroll: true });
+
 export function Summary({ summary, pips, onAgain, onThemes, onLeave }: SummaryProps) {
   const { t } = useTranslation();
-  const heading = useRef<HTMLHeadingElement>(null);
-  // The round's focused control is gone, so the summary takes focus and announces its counts.
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Hud onExit={onLeave} />
       <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 overflow-y-auto px-4 pb-4">
         <div>
-          <h3 ref={heading} tabIndex={-1} className="font-serif text-3xl font-semibold outline-none">
+          <h3 ref={focusHeading} tabIndex={-1} className="font-serif text-3xl font-semibold outline-none">
             {t('atelier.summary.title')}
           </h3>
           <p role="status" className="tnum mt-2 break-words text-lg text-ink-800">

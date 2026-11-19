@@ -17,6 +17,8 @@ const recallColors = {
   fuzzy: 'border-ink-300 bg-ink-100 text-ink-800 hover:bg-ink-200',
   remembered: 'border-ok-200 bg-ok-50 text-ok-800 hover:bg-ok-100',
 };
+/** A stable ref callback, so the waiting heading takes focus when it mounts and not again on a re-render. */
+const focusOnMount = (heading: HTMLHeadingElement | null) => heading?.focus({ preventScroll: true });
 export function VocabularyReview({ model, book }: { model: VocabularyModel; book?: VocabularyBook }) {
   const { t } = useTranslation();
   const session = useVocabularyReview(model, book);
@@ -25,12 +27,10 @@ export function VocabularyReview({ model, book }: { model: VocabularyModel; book
   // Reset during render, so restore/stale replacement cannot paint a different answer.
   if (!revealed && face !== 'front') setFace('front');
   const back = revealed && face === 'back';
-  const hasActive = active !== null;
   const message = error ?? (session.quotaReached ? t('vocab.quotaReached') : null);
   const [errorOpen, setErrorOpen] = useState(false);
   const submittedControl = useRef<HTMLButtonElement | null>(null);
   const recallControls = useRef<Partial<Record<(typeof outcomes)[number], HTMLButtonElement | null>>>({});
-  const waitHeading = useRef<HTMLHeadingElement>(null);
   const held = useRef(new Set<string>());
   const flipKey = useRef<string | null>(null);
   const ownedSpeech = useRef<string | null>(null);
@@ -40,9 +40,6 @@ export function VocabularyReview({ model, book }: { model: VocabularyModel; book
   };
   const key = active?.candidate.key;
   useEffect(() => () => stopOwned(), [key]);
-  useLayoutEffect(() => {
-    if (!hasActive) waitHeading.current?.focus({ preventScroll: true });
-  }, [hasActive]);
   useLayoutEffect(() => {
     if (busy) return;
     const control = submittedControl.current;
@@ -213,7 +210,7 @@ export function VocabularyReview({ model, book }: { model: VocabularyModel; book
         </div>
       ) : (
         <section className="space-y-3 border-y border-ink-200 py-10">
-          <h1 ref={waitHeading} tabIndex={-1} className="font-serif text-2xl font-semibold">
+          <h1 ref={focusOnMount} tabIndex={-1} className="font-serif text-2xl font-semibold">
             {t('vocab.waiting')}
           </h1>
           <p className="tnum text-sm text-ink-600">

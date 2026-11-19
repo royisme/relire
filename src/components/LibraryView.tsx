@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { retryableLazy } from '../utils/retryableLazy';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -46,18 +46,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   // Recorded sentences that deleting the pending article would also remove.
   const [recordings, setRecordings] = useState<{ articleId: string; count: number } | null>(null);
   const pendingRecordings = pendingDelete && recordings?.articleId === pendingDelete.id ? recordings.count : 0;
-  useEffect(() => {
-    if (!pendingDelete) return;
-    let live = true;
-    const articleId = pendingDelete.id;
-    listShadowing(articleId).then(
-      (list) => live && setRecordings({ articleId, count: list.length }),
+  // A reply for an article that is no longer pending is ignored by `pendingRecordings` above.
+  const askDelete = (article: Article) => {
+    setPendingDelete(article);
+    listShadowing(article.id).then(
+      (list) => setRecordings({ articleId: article.id, count: list.length }),
       () => {},
     );
-    return () => {
-      live = false;
-    };
-  }, [pendingDelete]);
+  };
 
   const levels = useMemo(
     () =>
@@ -144,7 +140,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
             onSortingChange={setSorting}
             onOpen={onOpen}
             onEdit={onEdit}
-            onDelete={setPendingDelete}
+            onDelete={askDelete}
           />
         </Suspense>
       )}

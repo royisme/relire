@@ -459,6 +459,9 @@ export function GenderCard({ item, summary, pick, saving, error, onPick, onNext,
   );
 }
 
+/** A stable ref callback, so the heading takes focus when it mounts and not again on a re-render. */
+const focusOnMount = (heading: HTMLHeadingElement | null) => heading?.focus({ preventScroll: true });
+
 interface GenderRecapProps {
   summary: GenderSummary;
   onPlayAgain: () => void;
@@ -468,14 +471,10 @@ interface GenderRecapProps {
 /** The end of a round: real counts, the guessing line, Mistakes and the way back to the reference. */
 export function GenderRecap({ summary, onPlayAgain, onBack }: GenderRecapProps) {
   const { t } = useTranslation();
-  const heading = useRef<HTMLHeadingElement>(null);
-  // The card's focused control unmounts with it, so the recap takes focus itself and announces its counts.
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
   return (
     <div className="rounded-lg border border-ink-200 bg-surface p-5">
-      <h3 ref={heading} tabIndex={-1} className="font-serif text-lg font-semibold text-ink-900">
+      {/* The card's focused control unmounts with it, so the recap takes focus itself and announces its counts. */}
+      <h3 ref={focusOnMount} tabIndex={-1} className="font-serif text-lg font-semibold text-ink-900">
         {t('nounGender.game.title')}
       </h3>
       <p role="status" className="tnum mt-3 break-words text-ink-800">

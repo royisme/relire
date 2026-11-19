@@ -4,11 +4,12 @@
  * deleted. Callers group the rows by `unit.setId`. Does not make units
  * (`useExerciseGeneration`).
  */
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { listItemStates, listUnits, subscribeExercises } from '../storage/exercises';
 import { errorMessage } from '../services/ai/errors';
 import { unitProgress, type UnitProgress } from '../services/exercises/progress';
 import type { ExerciseUnit } from '../types/exercises';
+import { liveRead } from './liveRead';
 
 export interface UnitRow {
   unit: ExerciseUnit;
@@ -20,28 +21,22 @@ interface Loaded {
   error: string | null;
 }
 
+const store = liveRead<Loaded | null>(
+  null,
+  () =>
+    listUnits()
+      .then(async (units) => {
+        const states = await Promise.all(units.map((unit) => listItemStates(unit.id)));
+        return units.map((unit, index): UnitRow => ({ unit, progress: unitProgress(unit, states[index]) }));
+      })
+      .then(
+        (rows) => ({ rows, error: null }),
+        (err) => ({ rows: [], error: errorMessage(err) }),
+      ),
+  (changed) => subscribeExercises(changed),
+);
+
 export function useUnitRows() {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    const load = () =>
-      listUnits()
-        .then(async (units) => {
-          const states = await Promise.all(units.map((unit) => listItemStates(unit.id)));
-          return units.map((unit, index): UnitRow => ({ unit, progress: unitProgress(unit, states[index]) }));
-        })
-        .then(
-          (rows) => live && setLoaded({ rows, error: null }),
-          (err) => live && setLoaded({ rows: [], error: errorMessage(err) }),
-        );
-    void load();
-    const unsubscribe = subscribeExercises(() => void load());
-    return () => {
-      live = false;
-      unsubscribe();
-    };
-  }, []);
-
+  const loaded = useSyncExternalStore(store.subscribe, store.getSnapshot);
   return { loading: !loaded, rows: loaded?.rows ?? [], error: loaded?.error ?? null };
 }

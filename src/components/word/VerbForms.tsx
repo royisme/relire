@@ -7,7 +7,7 @@
  * entry's first frame. Loaded lazily with the pack, so neither the pack nor the index is in the main bundle.
  * Does not own the section frame's look (Section) or the matching (grammarPack/reverse, lexicon/match).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, use, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGrammarPack } from '../../hooks/useGrammarPack';
 import { lookupVerbForms } from '../../services/grammarPack/reverse';
@@ -15,23 +15,33 @@ import type { VerbFormMatch } from '../../services/lexicon/match';
 import { lexiconVerbLines, type LexiconVerbLines } from '../../services/lexicon/verbs';
 import { Section } from './Section';
 
+/** One retry per failed lexicon result, so a re-render reads the same promise. */
+const retries = new WeakMap<LexiconVerbLines, Promise<LexiconVerbLines>>();
+
+/** A settled load failure can predate the entry (the sheet settles while the AI answer is still pending); the
+ * loader clears a failed load, so the section asks again like the conjugation slot, not stays on the stale error. */
+function Retried({ lookup, lexicon }: { lookup: string; lexicon: LexiconVerbLines }) {
+  let retry = retries.get(lexicon);
+  if (!retry) {
+    retry = lexiconVerbLines(lookup);
+    retries.set(lexicon, retry);
+  }
+  return <VerbFormLines lookup={lookup} settled={use(retry)} />;
+}
+
 export function VerbForms({ lookup, lexicon }: { lookup: string; lexicon: LexiconVerbLines }) {
+  const lines = <VerbFormLines lookup={lookup} settled={lexicon} />;
+  if (!lexicon.error) return lines;
+  return (
+    <Suspense fallback={lines}>
+      <Retried lookup={lookup} lexicon={lexicon} />
+    </Suspense>
+  );
+}
+
+function VerbFormLines({ lookup, settled }: { lookup: string; settled: LexiconVerbLines }) {
   const { t } = useTranslation();
   const { pack } = useGrammarPack();
-  // A settled load failure can predate the entry (the sheet settles while the AI answer is still pending); the
-  // loader clears a failed load, so the section asks again like the conjugation slot, not stays on the stale error.
-  const [retried, setRetried] = useState<LexiconVerbLines | undefined>();
-  useEffect(() => {
-    if (!lexicon.error) return;
-    let live = true;
-    void lexiconVerbLines(lookup).then((fresh) => {
-      if (live) setRetried(fresh);
-    });
-    return () => {
-      live = false;
-    };
-  }, [lexicon, lookup]);
-  const settled = retried ?? lexicon;
   const lines = useMemo(
     () => [
       ...(pack ? lookupVerbForms(pack, lookup) : []).map(({ verb, tenses, participles }) => ({

@@ -1,5 +1,5 @@
 /** Owns the summary list and individual topic reader states; never substitutes sample content. */
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGrammarTopics } from '../../../hooks/useGrammarTopics';
@@ -174,13 +174,6 @@ function TopicFooter({
   const { t, i18n } = useTranslation();
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string>();
-  const live = useRef(true);
-  useEffect(() => {
-    live.current = true;
-    return () => {
-      live.current = false;
-    };
-  }, []);
   const studied = marks.studied.has(topicId);
   const label = t(studied ? 'grammarTopics.unmarkStudied' : 'grammarTopics.markStudied');
   async function toggle() {
@@ -189,9 +182,9 @@ function TopicFooter({
     try {
       await (studied ? marks.unmark(topicId) : marks.mark(topicId));
     } catch (err) {
-      if (live.current) setError(errorMessage(err));
+      setError(errorMessage(err));
     } finally {
-      if (live.current) setWorking(false);
+      setWorking(false);
     }
   }
   return (

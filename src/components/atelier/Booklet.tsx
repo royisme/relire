@@ -4,7 +4,6 @@
  * under a label that says it is AI analysis, what each connection is and the item's explanation. Owns its
  * own focus and Escape; the round decides when it is open, and what Next does.
  */
-import { useEffect, useRef } from 'react';
 import { Check, Eye, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AtelierItem } from '../../types/atelier';
@@ -23,12 +22,11 @@ interface BookletProps {
   onNext: () => void;
 }
 
+// A ref callback with a stable identity runs once, when the Next button mounts.
+const focusNext = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
+
 export function Booklet({ item, turn, language, lastTurn, onClose, onNext }: BookletProps) {
   const { t } = useTranslation();
-  const next = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    next.current?.focus({ preventScroll: true });
-  }, []);
   return (
     <div className="absolute inset-0 z-10 flex items-end justify-center bg-scrim/60" onClick={onClose}>
       <section
@@ -96,7 +94,7 @@ export function Booklet({ item, turn, language, lastTurn, onClose, onNext }: Boo
             label={t('atelier.round.listen')}
             stopLabel={t('atelier.round.stop')}
           />
-          <Button ref={next} className="game-cta flex-1" onClick={onNext}>
+          <Button ref={focusNext} className="game-cta flex-1" onClick={onNext}>
             {t(lastTurn ? 'atelier.round.results' : 'atelier.round.next')}
           </Button>
         </div>
