@@ -10,6 +10,7 @@ import { Button } from '../ui/button';
 import { Sheet, OverlayHeader } from '../ui/overlay';
 import { Link } from '../shell/Link';
 import { Flashcard } from './Flashcard';
+import { StudyBookHint } from './StudyBookHint';
 const outcomes = ['forgot', 'fuzzy', 'remembered'] as const;
 const recallIcons = { forgot: X, fuzzy: EqualApproximately, remembered: Check };
 const recallColors = {
@@ -221,6 +222,7 @@ export function VocabularyReview({ model, book }: { model: VocabularyModel; book
                 })
               : t('vocab.noEligible')}
           </p>
+          <StudyBookHint rows={model.rows} book={book} studyBook={model.preferences.studyBook} />
           <div
             data-vocabulary-status
             role="status"

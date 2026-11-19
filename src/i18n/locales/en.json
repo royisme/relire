@@ -417,6 +417,8 @@
       "title": "Import Anki notes",
       "description": "Choose a .txt, .tsv, .csv or .apkg export, then match its fields. Everything stays on this device; existing review schedules are kept.",
       "file": "Notes file",
+      "study": "Study this wordbook",
+      "studyingNow": "Studying this wordbook",
       "fileType": "Choose a .txt, .tsv, .csv or .apkg file.",
       "apkg": {
         "noteType": "Package note type",
@@ -486,7 +488,9 @@
       "confirmShared": "A word that also belongs to another wordbook, or that you saved while reading, keeps its progress. Only this deck’s entry is removed.",
       "confirmDelete": "Delete deck",
       "deleteFailed": "Could not delete the deck: {{reason}}",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "emptyHint": "Your study wordbook has nothing to study. An imported deck is a separate wordbook.",
+      "choose": "Choose the wordbook to study"
     },
     "book": "Built-in wordbook",
     "bookCount_one": "{{count}} word available offline",

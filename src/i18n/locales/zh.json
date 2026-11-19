@@ -417,6 +417,8 @@
       "title": "导入 Anki 笔记",
       "description": "选择导出的 .txt、.tsv、.csv 或 .apkg 文件，再指定各字段用途。数据只保存在本机，已有复习计划不会改变。",
       "file": "笔记文件",
+      "study": "学习这本词书",
+      "studyingNow": "正在学习这本词书",
       "fileType": "请选择 .txt、.tsv、.csv 或 .apkg 文件。",
       "apkg": {
         "noteType": "卡包笔记类型",
@@ -486,7 +488,9 @@
       "confirmShared": "同时属于其他词书、或在阅读时收藏过的词会保留进度，只移除这个牌组里的条目。",
       "confirmDelete": "删除牌组",
       "deleteFailed": "无法删除牌组：{{reason}}",
-      "saving": "保存中…"
+      "saving": "保存中…",
+      "emptyHint": "当前学习的词书里没有可学的词。导入的牌组是单独的一本词书。",
+      "choose": "选择要学习的词书"
     },
     "book": "内置词书",
     "bookCount_one": "{{count}} 个词可离线使用",

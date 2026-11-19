@@ -303,7 +303,11 @@ export function VocabularyRun({ model, book }: { model: VocabularyModel; book?: 
         />
       ) : !active ? (
         <div className="mx-auto w-full max-w-[25rem] space-y-6">
-          {queueEmpty ? <RunCleared nextDue={nextDue} /> : <RunWaiting error={message} />}
+          {queueEmpty ? (
+            <RunCleared nextDue={nextDue} rows={model.rows} book={book} studyBook={model.preferences.studyBook} />
+          ) : (
+            <RunWaiting error={message} />
+          )}
           <div className="h-20" />
           <div
             data-vocabulary-status

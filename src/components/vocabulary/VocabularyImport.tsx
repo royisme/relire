@@ -16,12 +16,15 @@ import type {
 import type { PlainTextImport } from '../../services/vocabulary/import/plainText';
 import type { ApkgNoteType } from '../../services/vocabulary/import/apkg';
 import { importVocabularyNotes } from '../../storage/vocabulary';
+import type { VocabularyModel } from '../../hooks/useVocabulary';
+import { errorMessage } from '../../services/ai/errors';
+import { deckStudyBook } from '../../services/vocabulary/wordbooks';
 import { importReason, type ImportReason } from '../../services/vocabulary/import/refusal';
 
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, ImportedNote>();
 
-export function VocabularyImport() {
+export function VocabularyImport({ model }: { model: VocabularyModel }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [parsed, setParsed] = useState<PlainTextImport | null>(null);
@@ -32,7 +35,15 @@ export function VocabularyImport() {
   const [deck, setDeck] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ImportReason | null>(null);
-  const [result, setResult] = useState<{ imported: number; merged: number; rejected: RejectedNote[] } | null>(null);
+  /** `deck` is the one deck the batch landed in, null when its notes name several. */
+  const [result, setResult] = useState<{
+    imported: number;
+    merged: number;
+    rejected: RejectedNote[];
+    deck: string | null;
+  } | null>(null);
+  const [studying, setStudying] = useState(false);
+  const [studyError, setStudyError] = useState<string | null>(null);
   const language = i18n.resolvedLanguage === 'zh' ? 'zh' : 'en';
   const prepared = useMemo(
     () => (parsed && pipeline ? pipeline.prepare(parsed, columns, deck, language, 0) : null),
@@ -94,17 +105,31 @@ export function VocabularyImport() {
     if (!parsed || !prepared || !pipeline || busy || result) return;
     setBusy(true);
     setError(null);
+    setStudyError(null);
     try {
       const now = Date.now();
       const batch = pipeline.prepare(parsed, columns, deck, language, now);
       const counts = await importVocabularyNotes(batch.notes, now);
-      setResult({ ...counts, rejected: batch.rejected });
+      const decks = new Set(batch.notes.map((note) => note.context.source?.id));
+      setResult({ ...counts, rejected: batch.rejected, deck: decks.size === 1 ? ([...decks][0] ?? null) : null });
     } catch (err) {
       setError(importReason(err));
     } finally {
       setBusy(false);
     }
   };
+  const study = async (deckId: string) => {
+    setStudying(true);
+    setStudyError(null);
+    try {
+      await model.savePreferences({ ...model.preferences, studyBook: deckStudyBook(deckId) });
+    } catch (cause) {
+      setStudyError(errorMessage(cause));
+    } finally {
+      setStudying(false);
+    }
+  };
+  const resultDeck = result?.deck ?? null;
   return (
     <Dialog.Root
       open={open}
@@ -232,6 +257,19 @@ export function VocabularyImport() {
           <VocabularyImportResult
             error={error}
             result={result}
+            study={
+              resultDeck === null
+                ? undefined
+                : {
+                    saving: studying,
+                    done: model.preferences.studyBook === deckStudyBook(resultDeck),
+                    locked: !model.ready || !!model.error,
+                    error: studyError,
+                    onStudy: () => {
+                      void study(resultDeck);
+                    },
+                  }
+            }
             ready={
               parsed
                 ? {
@@ -304,10 +342,13 @@ export function VocabularyImportNoteTypes({
 export function VocabularyImportResult({
   error,
   result,
+  study,
   ready,
 }: {
   error: ImportReason | null;
   result: { imported: number; merged: number; rejected: RejectedNote[] } | null;
+  /** The "study this wordbook" action; the button shows only when the import added or merged a word. */
+  study?: { saving: boolean; done: boolean; locked: boolean; error: string | null; onStudy: () => void };
   ready: { rows: number; accepted: number; rejected: number } | null;
 }) {
   const { t } = useTranslation();
@@ -325,6 +366,26 @@ export function VocabularyImportResult({
               rejected: result.rejected.length,
             })}
           </p>
+          {study && result.imported + result.merged > 0 && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="my-2 w-full"
+                disabled={study.saving || study.done || study.locked}
+                onClick={study.onStudy}
+              >
+                {t(
+                  study.done
+                    ? 'vocab.import.studyingNow'
+                    : study.saving
+                      ? 'vocab.wordbooks.saving'
+                      : 'vocab.import.study',
+                )}
+              </Button>
+              <p className="min-h-5 text-bad-700">{study.error}</p>
+            </>
+          )}
           <ul className="max-h-40 overflow-auto">
             {result.rejected.map((note) => (
               <li key={note.row}>

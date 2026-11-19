@@ -106,7 +106,7 @@ export function VocabularyHome({
         >
           {t('vocab.play')}
         </Link>
-        <VocabularyImport />
+        <VocabularyImport model={model} />
       </div>
     </div>
   );

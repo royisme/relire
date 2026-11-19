@@ -84,14 +84,16 @@ for (const language of ['en', 'zh'] as const) {
 test('the queue-cleared screen always states the next time, date alone at local midnight, or that nothing waits', async () => {
   await i18n.changeLanguage('en');
   const due = new Date(2026, 9, 25, 9, 5).getTime();
-  const html = render(<run.RunCleared nextDue={due} />);
+  const html = render(<run.RunCleared nextDue={due} rows={[]} book={undefined} studyBook="mine" />);
   expect(html).toContain(i18n.t('vocab.game.queueCleared'));
   expect(html).toContain(i18n.t('vocab.game.nextDue', { time: formatAvailableAt(due, 'en') }));
   expect(html).toContain('href="#/words"');
   // A review card returns from local midnight, so its line carries no time part.
   const midnight = new Date(2026, 9, 26).getTime();
-  const dateOnly = render(<run.RunCleared nextDue={midnight} />);
+  const dateOnly = render(<run.RunCleared nextDue={midnight} rows={[]} book={undefined} studyBook="mine" />);
   expect(dateOnly).toContain(new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(midnight));
   expect(dateOnly).not.toMatch(/\d:\d\d/);
-  expect(render(<run.RunCleared nextDue={null} />)).toContain(i18n.t('vocab.game.nothingWaiting'));
+  expect(render(<run.RunCleared nextDue={null} rows={[]} book={undefined} studyBook="mine" />)).toContain(
+    i18n.t('vocab.game.nothingWaiting'),
+  );
 });

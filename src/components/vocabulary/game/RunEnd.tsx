@@ -1,10 +1,11 @@
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { summarizeRhythm } from '../../../services/vocabulary/game/rhythm';
-import type { VocabularyRow } from '../../../types/vocabulary';
+import type { VocabularyBook, VocabularyRow } from '../../../types/vocabulary';
 import { formatAvailableAt } from '../../../utils/srs';
 import { Button } from '../../ui/button';
 import { Link } from '../../shell/Link';
+import { StudyBookHint } from '../StudyBookHint';
 
 /** The line a finished state shows: when the next card really comes back, or that nothing waits. */
 export function RunNextDueLine({ due }: { due: number | null }) {
@@ -89,12 +90,23 @@ export function RunWaiting({ error }: { error: string | null }) {
 }
 
 /** The queue with nothing left to play right now: what really comes back next, and the way back to Words. */
-export function RunCleared({ nextDue }: { nextDue: number | null }) {
+export function RunCleared({
+  nextDue,
+  rows,
+  book,
+  studyBook,
+}: {
+  nextDue: number | null;
+  rows: readonly VocabularyRow[];
+  book: VocabularyBook | undefined;
+  studyBook: string;
+}) {
   const { t } = useTranslation();
   return (
     <section className="space-y-3 border-y border-ink-200 py-10">
       <h1 className="font-serif text-2xl font-semibold">{t('vocab.game.queueCleared')}</h1>
       <RunNextDueLine due={nextDue} />
+      <StudyBookHint rows={rows} book={book} studyBook={studyBook} />
       <Link to={{ name: 'words' }} className="inline-flex min-h-10 items-center text-accent-900 underline">
         {t('vocab.back')}
       </Link>

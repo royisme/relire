@@ -13,9 +13,21 @@ import { readApkg } from '../src/services/vocabulary/import/apkg';
 import { parsePlainText } from '../src/services/vocabulary/import/plainText';
 import { prepareVocabularyImport } from '../src/services/vocabulary/import/prepare';
 import type { ApkgNoteType } from '../src/services/vocabulary/import/apkg';
+import type { VocabularyModel } from '../src/hooks/useVocabulary';
 import type { PlainTextImport } from '../src/services/vocabulary/import/plainText';
 import { fixtureCollection, fixtureNotes, fixturePackage } from './fixtures/apkg';
 
+const model: VocabularyModel = {
+  rows: [],
+  now: 1,
+  epoch: 0,
+  ready: true,
+  error: null,
+  preferences: { newPerDay: 20, retentionPercent: 90, studyBook: 'mine' },
+  day: { date: '2026-10-20', introducedKeys: [] },
+  refresh: async () => {},
+  savePreferences: async () => {},
+};
 const resources = { en: { translation: en }, zh: { translation: zh } };
 // The state spy needs the module object and the real hook, not the live named binding the component calls.
 const react = await import('react');
@@ -43,7 +55,7 @@ for (const language of ['en', 'zh'] as const) {
       }) as typeof realUseState);
       try {
         function ImportDialog() {
-          const root = VocabularyImport() as ReactElement<{ children: ReactNode }>;
+          const root = VocabularyImport({ model }) as ReactElement<{ children: ReactNode }>;
           const content = Children.toArray(root.props.children).find(
             (child) => isValidElement(child) && child.type === DialogContent,
           ) as ReactElement<{ children: ReactNode }>;
