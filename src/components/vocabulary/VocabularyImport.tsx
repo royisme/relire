@@ -1,5 +1,5 @@
 /** Local-only note import: permanent controls/preview/result slots, column choice before one durable batch. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table';
 import { Dialog, DialogContent } from '../ui/dialog';
@@ -142,7 +142,8 @@ export function VocabularyImport() {
               onSelect={(type) => {
                 setNoteTypeId(String(type.id));
                 setParsed(type.parsed);
-                setColumns({ front: 0, back: 1, example: null });
+                // Decks like word / part of speech / meaning keep the answer last; a two-field note has it second.
+                setColumns({ front: 0, back: Math.max(1, type.fieldNames.length - 1), example: null });
                 setResult(null);
               }}
             />
@@ -247,6 +248,9 @@ export function VocabularyImport() {
   );
 }
 
+/** A stable ref callback, so the note-type picker takes focus when it mounts and not again on a re-render. */
+const focusOnMount = (control: HTMLButtonElement | null) => control?.focus();
+
 export function VocabularyImportNoteTypes({
   types,
   value,
@@ -260,10 +264,6 @@ export function VocabularyImportNoteTypes({
   onSelect: (type: ApkgNoteType) => void;
 }) {
   const { t } = useTranslation();
-  const control = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (types) control.current?.focus();
-  }, [types]);
   if (!types) return null;
   const items = types.map((type) => ({
     value: String(type.id),
@@ -285,7 +285,7 @@ export function VocabularyImportNoteTypes({
           if (type) onSelect(type);
         }}
       >
-        <SelectTrigger ref={control} aria-labelledby="import-notetype">
+        <SelectTrigger ref={focusOnMount} aria-labelledby="import-notetype">
           <SelectValue placeholder={t('vocab.import.apkg.chooseType')} />
         </SelectTrigger>
         <SelectContent>

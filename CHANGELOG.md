@@ -36,6 +36,8 @@ What changed in Relire and why, newest first. Format follows [Keep a Changelog](
 
 ### Fixed
 
+- Importing an Anki `.apkg` now picks the note type's last field as the answer by default, so a deck laid out as word, part of speech, meaning no longer takes the part of speech as the answer and rejects the notes where it is blank.
+- Importing an Anki deck no longer rejects notes whose internal id happens to contain text like `&C7;` or `<zDZ>`; the id is now kept exactly as the deck has it.
 - The sentence workshop’s round prompt now teaches the city and country prepositions with their exceptions (au Havre, à Cuba, à La Havane), and the grading example in Settings → Prompts builds “Je veux louer un petit appartement au centre-ville.”, so its meaning — wanting to rent a small apartment — matches the French sentence.
 - Reader passé composé practice now skips derived être verbs, preceding-object constructions, elided subjects before another pronoun, questions and imperative/vocative contexts instead of guessing an answer.
 - The practice card's sentence no longer prints each marked word's score inline, where digits belonging to the sentence made it unreadable: the sentence stays clean text with its marks, and tapping a marked word shows that word's score and error in one reserved line below it (screen readers keep the score with the word; tapping the sentence still expands or collapses it).

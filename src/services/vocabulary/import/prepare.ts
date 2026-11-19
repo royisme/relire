@@ -1,6 +1,7 @@
 /** Normalize before the stored contracts validate; preparation never writes or silently discards a refused note. */
 import { VocabularyContextSchema, type VocabularyRow } from '../../../types/vocabulary';
 import { vocabularyContextKey } from '../identity';
+import { partOfSpeechList } from '../partOfSpeech';
 import type { PlainTextImport } from './plainText';
 import entities from './entities.json';
 import { ImportRefusal, importReason, type ImportReason } from './refusal';
@@ -49,8 +50,7 @@ export function normalizeImportText(value: string): string {
   return plain;
 }
 
-const partOfSpeechTag = '(?:(?:n|m|f|v|t|i|pr|dir|adj|adv|prép|conj|interj|loc|pron|pers|dém|interr|poss|inv)\\.)+';
-const trailingPartOfSpeech = new RegExp(`(?:^|\\s+)(${partOfSpeechTag}(?: / ${partOfSpeechTag})*)$`);
+const trailingPartOfSpeech = new RegExp(`(?:^|\\s+)(${partOfSpeechList})$`);
 const trailingNote = /\s+(\[[^\]]+\])$/;
 
 export function splitFront(front: string): { word: string; note?: string; pos?: string } {
@@ -98,14 +98,16 @@ export function prepareVocabularyImport(
       }
       if (columns.front === columns.back || columns.example === columns.front || columns.example === columns.back)
         throw new ImportRefusal({ key: 'vocab.import.errors.differentColumns' });
-      const read = (column: number) => {
+      const cell = (column: number) => {
         if (row.fields[column] === undefined)
           throw new ImportRefusal({ key: 'vocab.import.errors.missingColumn', params: { column: column + 1 } });
-        return normalizeImportText(row.fields[column]);
+        return row.fields[column];
       };
+      const read = (column: number) => normalizeImportText(cell(column));
       const deck =
         parsed.headers.deckColumn === undefined ? normalizeImportText(fallbackDeck) : read(parsed.headers.deckColumn);
-      const noteId = parsed.headers.guidColumn === undefined ? String(row.row) : read(parsed.headers.guidColumn);
+      // A GUID is an opaque id, not HTML: Anki's alphabet includes "&", so "ml&C7;r_T0" is a valid GUID.
+      const noteId = parsed.headers.guidColumn === undefined ? String(row.row) : cell(parsed.headers.guidColumn);
       const { word: front, note, pos } = splitFront(read(columns.front));
       const back = read(columns.back);
       const prefix = [note, pos].filter((part) => part !== undefined).join(' ');

@@ -223,6 +223,14 @@ test('a late native batch abort rolls every imported row back and permits the sa
   expect(await importVocabularyNotes(notes, now)).toEqual({ imported: 2, merged: 0 });
 });
 
+test('a GUID that looks like an HTML entity or tag is kept verbatim', () => {
+  for (const guid of ['ml&C7;r_T0', 'J:>H<zDZ>D']) {
+    const { notes, rejected } = prepare(`#guid column:3\nchat\tcat\t${guid}`);
+    expect(rejected).toEqual([]);
+    expect(notes[0].context.source).toMatchObject({ kind: 'import', noteId: guid });
+  }
+});
+
 test('GUID reimport updates one note context without duplicating it; no-example contexts are distinct by row and deck', async () => {
   const first = prepare('#guid column:3\nchat\tcat\tg1\nchat\tfeline\tg2');
   await importVocabularyNotes(first.notes, now);

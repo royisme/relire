@@ -181,7 +181,7 @@ export const VocabularyContextSchema = z
     savedAt: timestamp,
     requestLanguage: z.enum(['en', 'zh']),
     source: z
-      .union([source, z.strictObject({ kind: z.literal('import'), id: text, title: text, noteId: text })])
+      .union([source, z.strictObject({ kind: z.literal('import'), id: text, title: text, noteId: personalText })])
       .optional(),
     definition: VocabularyDefinitionSchema,
   })
