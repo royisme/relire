@@ -679,6 +679,7 @@
     "redo": "重做",
     "redoTitle": "清空这道题的作答，再试一次。作答记录会留在错题本。",
     "resetUnit": "重置本组",
+    "exportAnswers": "导出答案（Markdown）",
     "reset": "重置",
     "resetTitle": "重置这一组？",
     "resetBody": "「{{title}}」上的作答会清空，方便你重做。作答记录会保留。",
