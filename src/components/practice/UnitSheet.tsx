@@ -8,10 +8,11 @@
  * and opens that exact passage in the reader.
  */
 import { useState } from 'react';
-import { ArrowLeft, ListChecks, Loader2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Download, ListChecks, Loader2, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ExerciseUnitSession } from '../../hooks/useExerciseUnit';
 import { setLabel } from '../../services/exercises/setLabel';
+import { unitMarkdown } from '../../services/exercises/unitMarkdown';
 import { effectiveItemType, type ExerciseUnit } from '../../types/exercises';
 import { Button } from '../ui/button';
 import { Link } from '../shell/Link';
@@ -114,6 +115,15 @@ export function UnitSheet({
     </ol>
   );
 
+  const exportAnswers = () => {
+    const url = URL.createObjectURL(new Blob([unitMarkdown(t, unit, items)], { type: 'text/markdown' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${unit.title.replace(/[\\/:*?"<>|]/g, '-')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const reset = async () => {
     if (await session.reset()) {
       setConfirmingReset(false);
@@ -176,6 +186,10 @@ export function UnitSheet({
           <Button variant="ghost" onClick={() => setConfirmingReset(true)}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>{t('practice.resetUnit')}</span>
+          </Button>
+          <Button variant="ghost" onClick={exportAnswers}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{t('practice.exportAnswers')}</span>
           </Button>
           {session.saveError && (
             <p role="alert" className="min-w-0 break-words text-sm text-bad-700 sm:ml-auto">

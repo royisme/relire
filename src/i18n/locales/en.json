@@ -684,6 +684,7 @@
     "redo": "Redo",
     "redoTitle": "Clear this answer and try it again. Your attempts stay in Mistakes.",
     "resetUnit": "Reset this unit",
+    "exportAnswers": "Export answers (Markdown)",
     "reset": "Reset",
     "resetTitle": "Reset this unit?",
     "resetBody": "The answers on “{{title}}” are cleared so you can do it again. Your history of attempts is kept.",

@@ -8,6 +8,7 @@ What changed in Relire and why, newest first. Format follows [Keep a Changelog](
 
 ### Added
 
+- A practice unit can export your answers as a Markdown file (“Export answers” under the sheet): the title, instruction and passage, then each item as you did it, your words in bold in each blank or choice, without verdicts, reference answers or AI feedback.
 - After importing an Anki deck, a “Study this wordbook” button makes it the wordbook you study, and Review and Play say so when the wordbook you study has nothing left while an imported deck sits unused, with a link to choose it in Settings.
 - Reader pattern practice now offers the passé composé for supported verbs with avoir, with answers computed locally and unsupported sentences skipped.
 - Sentence workshop: taking a brick back off the row now has its own short pop cue, under the same Sound switch as the other cues.
